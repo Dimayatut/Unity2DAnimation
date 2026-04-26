@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monster Dance Sprite Sheet</title>
+  <style>
+    body {
+      background: #222;
+      color: white;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    canvas {
+      background:
+        linear-gradient(45deg, #444 25%, transparent 25%),
+        linear-gradient(-45deg, #444 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #444 75%),
+        linear-gradient(-45deg, transparent 75%, #444 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      image-rendering: auto;
+      border: 1px solid #666;
+    }
+
+    button {
+      margin-top: 16px;
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Monster Dance Sprite Sheet</h2>
+<p>Размер: 768×128, 6 кадров по 128×128, фон прозрачный.</p>
+
+<canvas id="sheet" width="768" height="128"></canvas>
+<br>
+<button onclick="downloadPNG()">Download PNG</button>
+
+<script>
+const canvas = document.getElementById("sheet");
+const ctx = canvas.getContext("2d");
+
+const frames = [
+  {
+    x: 0, y: 0, rot: 0, sx: 1, sy: 1,
+    leftArm: [36,54,24,64,26,78],
+    rightArm:[92,54,104,64,102,78],
+    pupil:[64,60],
+    mouth:[51,78,64,88,77,78],
+    feet:[50,108,78,108]
+  },
+  {
+    x: 3, y: -2, rot: 4, sx: 1, sy: 1,
+    leftArm: [36,55,20,52,18,40],
+    rightArm:[92,55,105,66,108,82],
+    pupil:[67,58],
+    mouth:[51,79,64,87,77,77],
+    feet:[49,108,80,106]
+  },
+  {
+    x: 0, y: -5, rot: 0, sx: 1.04, sy: 0.96,
+    leftArm: [36,54,23,43,29,31],
+    rightArm:[92,54,105,43,99,31],
+    pupil:[64,56],
+    mouth:[50,78,64,91,78,78],
+    feet:[49,110,79,110]
+  },
+  {
+    x: -3, y: -2, rot: -4, sx: 1, sy: 1,
+    leftArm: [36,55,23,66,20,82],
+    rightArm:[92,55,108,52,110,40],
+    pupil:[61,58],
+    mouth:[51,77,64,87,77,79],
+    feet:[48,106,79,108]
+  },
+  {
+    x: 0, y: 2, rot: 0, sx: 0.98, sy: 1.03,
+    leftArm: [36,55,21,62,18,52],
+    rightArm:[92,55,107,62,110,52],
+    pupil:[64,62],
+    mouth:[52,80,64,84,76,80],
+    feet:[50,108,78,108]
+  },
+  {
+    x: 0, y: -3, rot: 0, sx: 1, sy: 1,
+    leftArm: [36,54,25,49,24,36],
+    rightArm:[92,54,103,49,104,36],
+    pupil:[64,59],
+    mouth:[51,78,64,90,77,78],
+    feet:[49,109,79,109]
+  }
+];
+
+function degToRad(deg) {
+  return deg * Math.PI / 180;
+}
+
+function drawQuadLine(ctx, data, color, width) {
+  ctx.beginPath();
+  ctx.moveTo(data[0], data[1]);
+  ctx.quadraticCurveTo(data[2], data[3], data[4], data[5]);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function drawEllipse(ctx, x, y, rx, ry, fill, stroke = null, lineWidth = 1) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
+
+function drawHorn(ctx, points) {
+  ctx.beginPath();
+  ctx.moveTo(points[0], points[1]);
+  ctx.lineTo(points[2], points[3]);
+  ctx.lineTo(points[4], points[5]);
+  ctx.closePath();
+  ctx.fillStyle = "#62d85f";
+  ctx.fill();
+  ctx.strokeStyle = "#2f7f3a";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function drawMouth(ctx, m) {
+  ctx.beginPath();
+  ctx.moveTo(m[0], m[1]);
+  ctx.quadraticCurveTo(m[2], m[3], m[4], m[5]);
+  ctx.strokeStyle = "#1b1b1b";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function drawMonster(ctx, cellX, f) {
+  ctx.save();
+
+  ctx.translate(cellX + 64, 82);
+  ctx.rotate(degToRad(f.rot));
+  ctx.scale(f.sx, f.sy);
+  ctx.translate(-64 + f.x, -82 + f.y);
+
+  // Arms behind body
+  drawQuadLine(ctx, f.leftArm, "#3fa34d", 9);
+  drawQuadLine(ctx, f.rightArm, "#3fa34d", 9);
+
+  // Feet
+  drawEllipse(ctx, f.feet[0], f.feet[1], 12, 6, "#2f7f3a");
+  drawEllipse(ctx, f.feet[2], f.feet[3], 12, 6, "#2f7f3a");
+
+  // Horns
+  drawHorn(ctx, [48,34,42,18,58,30]);
+  drawHorn(ctx, [80,34,86,18,70,30]);
+
+  // Body
+  drawEllipse(ctx, 64, 70, 34, 39, "#62d85f", "#2f7f3a", 4);
+
+  // Eye
+  drawEllipse(ctx, 64, 58, 13, 13, "#ffffff");
+  drawEllipse(ctx, f.pupil[0], f.pupil[1], 6, 6, "#1b1b1b");
+
+  // Cheeks
+  drawEllipse(ctx, 49, 68, 4, 4, "#49b957");
+  drawEllipse(ctx, 79, 68, 4, 4, "#49b957");
+
+  // Mouth
+  drawMouth(ctx, f.mouth);
+
+  ctx.restore();
+}
+
+function drawSheet() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < frames.length; i++) {
+    drawMonster(ctx, i * 128, frames[i]);
+  }
+}
+
+function downloadPNG() {
+  const link = document.createElement("a");
+  link.download = "monster_dance_spritesheet.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+drawSheet();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monster Attack Sprite Sheet</title>
+  <style>
+    body {
+      background: #222;
+      color: white;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    canvas {
+      background:
+        linear-gradient(45deg, #444 25%, transparent 25%),
+        linear-gradient(-45deg, #444 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #444 75%),
+        linear-gradient(-45deg, transparent 75%, #444 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      border: 1px solid #666;
+    }
+
+    button {
+      margin-top: 16px;
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Monster Attack Sprite Sheet</h2>
+<p>Размер: 768×128, 6 кадров по 128×128, фон прозрачный.</p>
+
+<canvas id="sheet" width="768" height="128"></canvas>
+<br>
+<button onclick="downloadPNG()">Download PNG</button>
+
+<script>
+const canvas = document.getElementById("sheet");
+const ctx = canvas.getContext("2d");
+
+const frames = [
+  // 1 — стойка перед атакой
+  {
+    x: 0, y: 0, rot: 0, sx: 1, sy: 1,
+    leftArm: [36,54,24,64,26,78],
+    rightArm:[92,54,104,64,102,78],
+    rightFront: false,
+    pupil:[66,59],
+    mouth:[52,80,64,76,76,80],
+    feet:[50,108,78,108],
+    slash: 0
+  },
+
+  // 2 — замах назад
+  {
+    x: -3, y: -1, rot: -7, sx: 1, sy: 1,
+    leftArm: [36,55,22,66,20,80],
+    rightArm:[92,55,103,43,112,34],
+    rightFront: true,
+    pupil:[69,58],
+    mouth:[52,81,64,76,76,81],
+    feet:[49,108,78,107],
+    slash: 0
+  },
+
+  // 3 — сильный замах
+  {
+    x: -5, y: -3, rot: -10, sx: 1.02, sy: 0.98,
+    leftArm: [36,56,21,62,18,52],
+    rightArm:[92,55,107,45,119,44],
+    rightFront: true,
+    pupil:[70,57],
+    mouth:[52,82,64,75,76,82],
+    feet:[48,109,79,107],
+    slash: 0
+  },
+
+  // 4 — удар вперёд
+  {
+    x: 6, y: -2, rot: 8, sx: 1.08, sy: 0.95,
+    leftArm: [36,55,24,68,21,84],
+    rightArm:[91,55,111,50,124,48],
+    rightFront: true,
+    pupil:[70,58],
+    mouth:[51,80,64,74,78,80],
+    feet:[51,108,82,108],
+    slash: 1
+  },
+
+  // 5 — след от удара
+  {
+    x: 4, y: 0, rot: 5, sx: 1.03, sy: 1,
+    leftArm: [36,55,24,66,22,80],
+    rightArm:[92,56,110,61,121,74],
+    rightFront: true,
+    pupil:[68,59],
+    mouth:[52,80,64,76,76,80],
+    feet:[51,108,80,108],
+    slash: 2
+  },
+
+  // 6 — возврат в стойку
+  {
+    x: 1, y: 1, rot: 1, sx: 1, sy: 1,
+    leftArm: [36,54,24,64,26,78],
+    rightArm:[92,54,104,64,102,78],
+    rightFront: false,
+    pupil:[66,60],
+    mouth:[52,80,64,77,76,80],
+    feet:[50,108,78,108],
+    slash: 0
+  }
+];
+
+function degToRad(deg) {
+  return deg * Math.PI / 180;
+}
+
+function drawQuadLine(ctx, data, color, width) {
+  ctx.beginPath();
+  ctx.moveTo(data[0], data[1]);
+  ctx.quadraticCurveTo(data[2], data[3], data[4], data[5]);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function drawEllipse(ctx, x, y, rx, ry, fill, stroke = null, lineWidth = 1) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
+
+function drawHorn(ctx, points) {
+  ctx.beginPath();
+  ctx.moveTo(points[0], points[1]);
+  ctx.lineTo(points[2], points[3]);
+  ctx.lineTo(points[4], points[5]);
+  ctx.closePath();
+  ctx.fillStyle = "#62d85f";
+  ctx.fill();
+  ctx.strokeStyle = "#2f7f3a";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function drawMouth(ctx, m) {
+  ctx.beginPath();
+  ctx.moveTo(m[0], m[1]);
+  ctx.quadraticCurveTo(m[2], m[3], m[4], m[5]);
+  ctx.strokeStyle = "#1b1b1b";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function drawHand(ctx, arm) {
+  const x = arm[4];
+  const y = arm[5];
+  drawEllipse(ctx, x, y, 6, 6, "#62d85f", "#2f7f3a", 3);
+}
+
+function drawSlash(ctx, cellX, type) {
+  if (type === 0) return;
+
+  ctx.save();
+  ctx.translate(cellX, 0);
+  ctx.lineCap = "round";
+
+  if (type === 1) {
+    ctx.strokeStyle = "rgba(255, 225, 90, 0.95)";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(108, 36);
+    ctx.quadraticCurveTo(126, 55, 110, 80);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 140, 40, 0.8)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(113, 40);
+    ctx.quadraticCurveTo(128, 56, 114, 75);
+    ctx.stroke();
+  }
+
+  if (type === 2) {
+    ctx.strokeStyle = "rgba(255, 225, 90, 0.55)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(111, 39);
+    ctx.quadraticCurveTo(124, 57, 111, 77);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 140, 40, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(116, 43);
+    ctx.quadraticCurveTo(127, 57, 116, 73);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawMonster(ctx, cellX, f) {
+  ctx.save();
+
+  ctx.translate(cellX + 64, 82);
+  ctx.rotate(degToRad(f.rot));
+  ctx.scale(f.sx, f.sy);
+  ctx.translate(-64 + f.x, -82 + f.y);
+
+  // Левая рука всегда сзади
+  drawQuadLine(ctx, f.leftArm, "#3fa34d", 9);
+  drawHand(ctx, f.leftArm);
+
+  // Правая рука сзади, если не атакует
+  if (!f.rightFront) {
+    drawQuadLine(ctx, f.rightArm, "#3fa34d", 9);
+    drawHand(ctx, f.rightArm);
+  }
+
+  // Ноги
+  drawEllipse(ctx, f.feet[0], f.feet[1], 12, 6, "#2f7f3a");
+  drawEllipse(ctx, f.feet[2], f.feet[3], 12, 6, "#2f7f3a");
+
+  // Рожки
+  drawHorn(ctx, [48,34,42,18,58,30]);
+  drawHorn(ctx, [80,34,86,18,70,30]);
+
+  // Тело
+  drawEllipse(ctx, 64, 70, 34, 39, "#62d85f", "#2f7f3a", 4);
+
+  // Глаз
+  drawEllipse(ctx, 64, 58, 13, 13, "#ffffff");
+  drawEllipse(ctx, f.pupil[0], f.pupil[1], 6, 6, "#1b1b1b");
+
+  // Щёчки
+  drawEllipse(ctx, 49, 68, 4, 4, "#49b957");
+  drawEllipse(ctx, 79, 68, 4, 4, "#49b957");
+
+  // Рот
+  drawMouth(ctx, f.mouth);
+
+  // Правая рука поверх тела во время атаки
+  if (f.rightFront) {
+    drawQuadLine(ctx, f.rightArm, "#3fa34d", 9);
+    drawHand(ctx, f.rightArm);
+  }
+
+  ctx.restore();
+
+  // Эффект удара
+  drawSlash(ctx, cellX, f.slash);
+}
+
+function drawSheet() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < frames.length; i++) {
+    drawMonster(ctx, i * 128, frames[i]);
+  }
+}
+
+function downloadPNG() {
+  const link = document.createElement("a");
+  link.download = "monster_attack_spritesheet.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+drawSheet();
+</script>
+
+</body>
+</html>
